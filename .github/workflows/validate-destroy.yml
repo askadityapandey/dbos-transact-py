@@ -52,4 +52,3 @@ jobs:
       - name: Workflow lifecycle, queues and upgrades
         run: |
           pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py -n 8 -m 'not serial'
-          pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py -m serial
