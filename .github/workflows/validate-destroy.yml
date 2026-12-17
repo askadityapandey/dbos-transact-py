@@ -25,13 +25,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 9dbfaa7d81ac1aac68bffdedb297202fbcc08da6
+          ref: 3ea7b9724859bbd11f22d12f069e3d93eb63425a
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
       - run: pip install pdm && pdm install
+      - name: Formatting and typing
+        run: |
+          pdm run black --check dbos/_dbos.py dbos/_core.py tests/test_dbos.py
+          pdm run isort --check-only dbos/_dbos.py dbos/_core.py tests/test_dbos.py
+          pdm run mypy .
       - name: Reproduce idle drain delay
         run: |
           git restore --source=74f9a98f1daca6eb01a205e1dfade9c4a25d866c -- dbos/_dbos.py dbos/_core.py
@@ -42,12 +47,9 @@ jobs:
           tail -80 baseline.log
           test "$status" -ne 0
           grep -q 'idle destroy slept before checking for work' baseline.log
-          git restore --source=9dbfaa7d81ac1aac68bffdedb297202fbcc08da6 -- dbos/_dbos.py dbos/_core.py
+          git restore --source=3ea7b9724859bbd11f22d12f069e3d93eb63425a -- dbos/_dbos.py dbos/_core.py
       - run: pdm run pytest tests/test_dbos.py -k test_destroy -x
       - name: Workflow lifecycle, queues and upgrades
-        run: pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py
-      - name: Formatting and typing
         run: |
-          pdm run black --check dbos/_dbos.py dbos/_core.py tests/test_dbos.py
-          pdm run isort --check-only dbos/_dbos.py dbos/_core.py tests/test_dbos.py
-          pdm run mypy .
+          pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py -n 8 -m 'not serial'
+          pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py -m serial
