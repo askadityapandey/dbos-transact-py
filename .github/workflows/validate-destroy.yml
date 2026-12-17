@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 87a68dbc8044cdf9fa9e2c587f2964805a1bd1cd
+          ref: 39a3810bdce841137fc08221bb55941c470497cf
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -42,7 +42,8 @@ jobs:
           tail -80 baseline.log
           test "$status" -ne 0
           grep -q 'idle destroy slept before checking for work' baseline.log
-          git restore --source=87a68dbc8044cdf9fa9e2c587f2964805a1bd1cd -- dbos/_dbos.py
+          git restore --source=39a3810bdce841137fc08221bb55941c470497cf -- dbos/_dbos.py
+      - run: pdm run pytest tests/test_dbos.py -k test_destroy -x
       - name: Workflow lifecycle, queues and upgrades
         run: pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py
       - name: Formatting and typing
