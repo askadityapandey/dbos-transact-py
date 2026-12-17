@@ -1,0 +1,52 @@
+name: Validate workflow drain
+on:
+  push:
+    branches: [validation/destroy-idle-wait]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [SQLITE, POSTGRES]
+    env:
+      DBOS_DATABASE: ${{ matrix.database }}
+      PGPASSWORD: dbos_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: dbos_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 87a68dbc8044cdf9fa9e2c587f2964805a1bd1cd
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - run: pip install pdm && pdm install
+      - name: Reproduce idle drain delay
+        run: |
+          git restore --source=74f9a98f1daca6eb01a205e1dfade9c4a25d866c -- dbos/_dbos.py
+          set +e
+          pdm run pytest tests/test_dbos.py -k test_destroy_idle_does_not_sleep_before_checking -x > baseline.log 2>&1
+          status=$?
+          set -e
+          tail -80 baseline.log
+          test "$status" -ne 0
+          grep -q 'idle destroy slept before checking for work' baseline.log
+          git restore --source=87a68dbc8044cdf9fa9e2c587f2964805a1bd1cd -- dbos/_dbos.py
+      - name: Workflow lifecycle, queues and upgrades
+        run: pdm run pytest tests/test_dbos.py tests/test_queue.py tests/test_auto_upgrade.py
+      - name: Formatting and typing
+        run: |
+          pdm run black --check dbos/_dbos.py tests/test_dbos.py
+          pdm run isort --check-only dbos/_dbos.py tests/test_dbos.py
+          pdm run mypy .
