@@ -13,7 +13,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Check exact README source
-        run: git diff --exit-code de999fbe03090a2b2316a49e832569a3770bc527 -- README.md
+        run: git diff --exit-code 7d2004752422ad717757ceec738634a55f1eded6 -- README.md
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
