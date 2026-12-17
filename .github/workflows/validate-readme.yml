@@ -1,0 +1,21 @@
+name: Validate README workflow recovery
+on:
+  push:
+    branches: [validation/readme-workflow-management]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check exact README source
+        run: git diff --exit-code de999fbe03090a2b2316a49e832569a3770bc527 -- README.md
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - run: pip install pdm && pdm install
+      - run: pdm run python .github/validation/readme_workflow_management.py
